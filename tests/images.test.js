@@ -140,4 +140,16 @@ describe("mirrorDirectory — counterpart ownership", () => {
     );
     expect(Array.isArray(report.collisions)).toBe(true);
   });
+
+  test("oversized check honours a custom maxBytes budget", async () => {
+    const root = project({ "image/a.jpg": jpeg(10, 10), "image_min/a_min.jpg": jpeg(10, 10) });
+    const tight = await quietly(() =>
+      mirrorDirectory(path.join(root, "image"), path.join(root, "image_min"), { maxBytes: 10 }),
+    );
+    const loose = await quietly(() =>
+      mirrorDirectory(path.join(root, "image"), path.join(root, "image_min"), { maxBytes: 1000 }),
+    );
+    expect(tight.oversized).toHaveLength(1);
+    expect(loose.oversized).toHaveLength(0);
+  });
 });

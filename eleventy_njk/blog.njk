@@ -18,13 +18,14 @@ description: Every entry, newest first.
 </section>
 
 <section class="shell" style="padding-bottom:2rem;">
-  {% if entries.length %}
+  {% if blogPage.entries.length %}
   <div class="card-grid">
-    {% for post in entries %}{{ cards.card(post, settings) }}{% endfor %}
+    {% for post in blogPage.entries %}{{ cards.card(post, settings) }}{% endfor %}
   </div>
   {% else %}
   <p class="lede" style="padding-block:3rem;">Nothing published yet.</p>
   {% endif %}
 </section>
 
+{% set pager = blogPage.pager %}
 {% include "pagination.njk" %}

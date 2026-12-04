@@ -692,7 +692,9 @@ async function main() {
   activeStaging = stagingDir;
 
   console.log("\n[1/5] thumbnails");
-  const images = await generateMissingThumbnails(root);
+  const images = await generateMissingThumbnails(root, {
+    maxBytes: settings.status_check.max_image_min_bytes,
+  });
 
   console.log("\n[2/5] css");
   if (options.css) buildCss(root);

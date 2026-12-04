@@ -84,7 +84,7 @@ title: false
    No bottom padding: Latest below carries its own top padding, and padding
    does not collapse, so a bottom one here would double the gap. With no
    category.json, or none in it, the section is simply not there. #}
-{% set featuredCategories = collections.categoryList | limit(3) %}
+{% set featuredCategories = collections.categoryList | limit(settings.home_categories_count) %}
 {% if featuredCategories.length %}
 <section class="shell" style="padding-top:clamp(3rem,8vh,5.5rem);">
   <header class="section-head">
@@ -101,7 +101,7 @@ title: false
 {% endif %}
 
 {# ------------------------------------------------------------- featured --- #}
-{% set featured = collections.posts | limit(5) %}
+{% set featured = collections.posts | limit(settings.home_posts_count) %}
 {% if featured.length %}
 <section class="shell" style="padding-block:clamp(3rem,8vh,5.5rem);">
   {# .section-head is the masthead-plus-button row, lifted out of the five

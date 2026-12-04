@@ -34,6 +34,23 @@ export const DEFAULTS = {
   // searches the page that is loaded, so every split is a search the reader
   // has to repeat. A row is about a kilobyte of text.
   index_per_page: 200,
+  // Maximum entries in /feed.xml.
+  feed_limit: 50,
+  // Maximum characters of plain-text excerpt stored per entry in /search_index.json.
+  search_snippet_length: 600,
+  // Entries and categories shown on the front page.
+  home_posts_count: 5,
+  home_categories_count: 3,
+  // Maximum subject chips shown on each blog card.
+  card_max_tags: 3,
+  // Collapse the subject filter bar behind a "Show all" toggle once there are
+  // more than this many subjects. 0 disables collapsing.
+  tag_filter_collapse_after: 10,
+  // Same-origin font files preloaded in <head>.
+  preload_fonts: [
+    "/font/HaraldReveryTextFont.woff2",
+    "/font/HaraldReveryMonoFont.woff2",
+  ],
   // One "default image", as website.md names it. The card and Open Graph
   // thumbnail is derived from it — resolveThumbnail() picks the _min
   // counterpart when one exists.
@@ -105,16 +122,40 @@ export function loadSettings(root = process.cwd()) {
     settings.asset_folders = DEFAULTS.asset_folders;
   }
 
-  if (!Number.isFinite(settings.posts_per_page) || settings.posts_per_page < 1) {
-    log.warn("settings", "posts_per_page is not a positive number, using 40");
-    settings.posts_per_page = 40;
+  if (!Number.isInteger(settings.posts_per_page) || settings.posts_per_page < 1) {
+    log.warn("settings", `posts_per_page is not a positive whole number, using ${DEFAULTS.posts_per_page}`);
+    settings.posts_per_page = DEFAULTS.posts_per_page;
   }
 
   // A whole number, not merely a finite one: the full index is cut with
   // slice(), and a fractional size cuts pages of uneven length.
   if (!Number.isInteger(settings.index_per_page) || settings.index_per_page < 1) {
-    log.warn("settings", "index_per_page is not a positive whole number, using 200");
+    log.warn("settings", `index_per_page is not a positive whole number, using ${DEFAULTS.index_per_page}`);
     settings.index_per_page = DEFAULTS.index_per_page;
+  }
+
+  for (const [key, min] of [
+    ["feed_limit", 1],
+    ["search_snippet_length", 1],
+    ["home_posts_count", 0],
+    ["home_categories_count", 0],
+    ["card_max_tags", 0],
+    ["tag_filter_collapse_after", 0],
+  ]) {
+    if (!Number.isInteger(settings[key]) || settings[key] < min) {
+      const kind = min === 1 ? "positive whole number" : "non-negative whole number";
+      log.warn("settings", `${key} is not a ${kind}, using ${DEFAULTS[key]}`);
+      settings[key] = DEFAULTS[key];
+    }
+  }
+
+  if (!Array.isArray(settings.preload_fonts)) {
+    log.warn("settings", "preload_fonts is not a list, using the defaults");
+    settings.preload_fonts = DEFAULTS.preload_fonts;
+  } else {
+    settings.preload_fonts = settings.preload_fonts
+      .filter((font) => typeof font === "string" && font.trim() !== "")
+      .map((font) => font.trim());
   }
 
   cache.set(key, settings);

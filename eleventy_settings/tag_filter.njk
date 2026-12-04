@@ -8,7 +8,7 @@
    wall of chips above the cards. The threshold is applied here rather than in
    CSS because CSS cannot count wrapped flex rows. #}
 {% if collections.tagList.length %}
-{% set collapsible = collections.tagList.length > 10 %}
+{% set collapsible = settings.tag_filter_collapse_after > 0 and collections.tagList.length > settings.tag_filter_collapse_after %}
 
 <nav class="tag-filter{% if collapsible %} is-overflowing{% endif %}"
      aria-label="Filter by subject" style="margin-top:2rem;">

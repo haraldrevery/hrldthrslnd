@@ -29,7 +29,7 @@
         have to read the same. Categories are appended after tags, so a post
         with three or more tags shows none of them here — raise the limit if a
         category should always be visible on a card. -#}
-    {% for tag in post.data.tags | tagLabel | limit(3) %}
+    {% for tag in post.data.tags | tagLabel | limit(settings.card_max_tags) %}
     <a class="tag-chip" href="{{ tag | tagUrl }}">{{ tag }}</a>
     {% endfor %}
   </div>

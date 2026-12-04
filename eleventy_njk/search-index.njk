@@ -23,7 +23,7 @@ layout: false
       "date": {{ (post.data.date | isoDate) | jsonify | safe }},
       "tags": {{ (post.data.tags or []) | tagLabel | jsonify | safe }},
       "description": {{ (post.data.description or "") | jsonify | safe }},
-      "text": {{ (post.templateContent | plain(600)) | jsonify | safe }}
+      "text": {{ (post.templateContent | plain(settings.search_snippet_length)) | jsonify | safe }}
     }{% if not loop.last %},{% endif %}
 {%- endfor %}
   ]

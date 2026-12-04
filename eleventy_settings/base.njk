@@ -47,8 +47,8 @@
 
 {# Fonts are same-origin, so no preconnect is needed and none is emitted:
    the site makes zero third-party requests. #}
-<link rel="preload" href="/font/HaraldReveryTextFont.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/font/HaraldReveryMonoFont.woff2" as="font" type="font/woff2" crossorigin>
+{% for font in settings.preload_fonts %}<link rel="preload" href="{{ font }}" as="font" type="font/woff2" crossorigin>
+{% endfor %}
 
 {# Vendor stylesheets are injected HERE, before main.css.
 

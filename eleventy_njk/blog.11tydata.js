@@ -1,42 +1,25 @@
 /**
  * Pagination for the journal index.
  *
- * Lives here rather than in blog.njk's front matter because `posts_per_page`
- * comes from site_settings.json, and Eleventy resolves pagination config before
- * computed data runs.
+ * Paged in eleventy_binary/lib/eleventy_config.js (collections.blogPages) so
+ * `posts_per_page` comes from the single validated settings load rather than
+ * re-reading site_settings.json here.
  *
- * Reads the settings file directly with a Node builtin: this file is loaded
- * from disk at build time, including from the compiled binary, where importing
- * from node_modules is not possible.
+ * Loaded from disk at build time, including from the compiled binary, so it
+ * imports nothing.
  */
-import fs from "node:fs";
-
-let perPage = 40;
-try {
-  const settings = JSON.parse(fs.readFileSync("site_settings.json", "utf8"));
-  if (Number.isFinite(settings.posts_per_page) && settings.posts_per_page > 0) {
-    perPage = settings.posts_per_page;
-  }
-} catch {
-  // loadSettings() already reports a missing or malformed settings file; fall
-  // back quietly rather than reporting it twice.
-}
-
 export default {
   pagination: {
-    data: "collections.posts",
-    size: perPage,
-    alias: "entries",
+    data: "collections.blogPages",
+    size: 1,
+    alias: "blogPage",
     // Page 2 onwards are crawlable pages like any other; without this only
     // /blog.html would ever reach the sitemap.
     addAllPagesToCollections: true,
   },
   eleventyComputed: {
     // Page 1 keeps the clean /blog.html URL; later pages are numbered.
-    permalink: (data) =>
-      data.pagination.pageNumber === 0
-        ? "/blog.html"
-        : `/blog_page_${data.pagination.pageNumber + 1}.html`,
+    permalink: (data) => data.blogPage.href,
 
     /*
      * The page number belongs in the title and the description, because both
@@ -52,13 +35,13 @@ export default {
      * an author looking for them would think to look.
      */
     title: (data) =>
-      data.pagination.pageNumber === 0
+      data.blogPage.pageNumber === 0
         ? data.title
-        : `${data.title} — page ${data.pagination.pageNumber + 1}`,
+        : `${data.title} — page ${data.blogPage.pageNumber + 1}`,
 
     description: (data) =>
-      data.pagination.pageNumber === 0
+      data.blogPage.pageNumber === 0
         ? data.description
-        : `${data.description} Page ${data.pagination.pageNumber + 1} of ${data.pagination.pages.length}.`,
+        : `${data.description} Page ${data.blogPage.pageNumber + 1} of ${data.blogPage.pageCount}.`,
   },
 };

@@ -23,7 +23,7 @@ layout: false
       the output a second time, so a title reading "Salt & Pepper" reached the
       reader as "Salt &amp;amp; Pepper". The feed was the only place this
       happened, because every other template relies on autoescape alone. -#}
-  {%- for post in collections.posts | limit(50) %}
+  {%- for post in collections.posts | limit(settings.feed_limit) %}
   <item>
     <title>{{ post.data.title }}</title>
     <link>{{ post.url | absolute }}</link>

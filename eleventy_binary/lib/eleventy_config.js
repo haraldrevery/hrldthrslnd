@@ -12,7 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import log from "./log.js";
-import { loadSettings } from "./settings.js";
+import { loadSettings, DEFAULTS } from "./settings.js";
 import { getRegistry, normaliseKey } from "./slugs.js";
 import { createMarkdownLibrary, outlineFor } from "./markdown.js";
 import { headingSlug, escapeHtml } from "./paths.js";
@@ -33,21 +33,10 @@ import { OUTPUT_DIR, DRAFTS_DIR, REPORT_DIR } from "./output_dirs.js";
 /**
  * Directories copied verbatim into _site.
  *
- * Only the fallback: the real list comes from `asset_folders` in
- * site_settings.json, so adding a folder of your own (photos/, sketches/, …)
- * is a settings change rather than a code change.
+ * Alias of DEFAULTS.asset_folders in settings.js so the fallback list has one
+ * definition. The real list comes from `asset_folders` in site_settings.json.
  */
-const PASSTHROUGH_DIRS = [
-  "image",
-  "image_min",
-  "card_thumbnail",
-  "svg",
-  "font",
-  "javascript",
-  "video",
-  "gif",
-  "audio",
-];
+const PASSTHROUGH_DIRS = DEFAULTS.asset_folders;
 
 /** Everything at the project root that is not site content. */
 const IGNORED = [
@@ -645,6 +634,17 @@ export function createConfig({
         });
 
     eleventyConfig.addCollection("posts", publishedPosts);
+
+    /**
+     * The journal (eleventy_njk/blog.njk), already cut into pages.
+     *
+     * Paged here rather than by blog.11tydata.js reading site_settings.json off
+     * disk a second time, so `posts_per_page` is validated in one place and
+     * builds against a non-cwd `root` read the right settings file.
+     */
+    eleventyConfig.addCollection("blogPages", (api) =>
+      paginate(publishedPosts(api), settings.posts_per_page, (n) => listingHref("blog", n)),
+    );
 
     /**
      * The full index (eleventy_njk/full_index.njk), already cut into pages.

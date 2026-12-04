@@ -8,6 +8,16 @@
   "author": "SITE_NAME",
   "posts_per_page": 40,
   "index_per_page": 200,
+  "feed_limit": 50,
+  "search_snippet_length": 600,
+  "home_posts_count": 5,
+  "home_categories_count": 3,
+  "card_max_tags": 3,
+  "tag_filter_collapse_after": 10,
+  "preload_fonts": [
+    "/font/HaraldReveryTextFont.woff2",
+    "/font/HaraldReveryMonoFont.woff2"
+  ],
   "default_image": "/image/2016mountains_and_clouds.jpg",
   "nav": [
     {

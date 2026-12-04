@@ -19,6 +19,7 @@ import { readImageHeader } from "./imagesize.js";
 import { walkFiles } from "./slugs.js";
 import { encodeThumbnail as encodeLadder, orientImage, MAX_THUMBNAIL_BYTES } from "./thumbnail.js";
 import { readExif } from "./exif.js";
+import { humanBytes } from "./format.js";
 
 /** Hard ceiling from page_builder_app.md: no thumbnail over 80 kB. */
 const MAX_BYTES = MAX_THUMBNAIL_BYTES;
@@ -106,15 +107,16 @@ async function decodeAny(buffer, file) {
  * orientation says, because a thumbnail carries no orientation tag of its own
  * and was shipping sideways for every photograph a phone stored rotated.
  */
-async function encodeThumbnail(image, orientation) {
-  return encodeLadder(orientImage(image, orientation), { encodeJpeg, resize });
+async function encodeThumbnail(image, orientation, maxBytes) {
+  return encodeLadder(orientImage(image, orientation), { encodeJpeg, resize, maxBytes });
 }
 
 /**
  * Ensure every raster file under `sourceDir` has a `_min` counterpart in
  * `targetDir`. Returns a report the status page can render.
  */
-export async function mirrorDirectory(sourceDir, targetDir, { label, sourceLabel } = {}) {
+export async function mirrorDirectory(sourceDir, targetDir, { label, sourceLabel, maxBytes } = {}) {
+  const budget = Number.isFinite(maxBytes) && maxBytes > 0 ? maxBytes : MAX_BYTES;
   const report = { generated: [], skipped: [], oversized: [], stale: [], collisions: [], existing: 0 };
   if (!fs.existsSync(sourceDir)) return report;
 
@@ -183,7 +185,7 @@ export async function mirrorDirectory(sourceDir, targetDir, { label, sourceLabel
     if (fs.existsSync(targetPath)) {
       report.existing += 1;
       const target = fs.statSync(targetPath);
-      if (target.size > MAX_BYTES) {
+      if (target.size > budget) {
         report.oversized.push({ file: path.join(targetDir, targetRelative), size: target.size });
       }
 
@@ -239,7 +241,7 @@ export async function mirrorDirectory(sourceDir, targetDir, { label, sourceLabel
         continue;
       }
 
-      const encoded = await encodeThumbnail(image, readExif(sourceBytes).orientation);
+      const encoded = await encodeThumbnail(image, readExif(sourceBytes).orientation, budget);
       if (!encoded) throw new Error("the encoder produced no output at any size or quality");
 
       const { bytes, quality, width, height } = encoded;
@@ -262,10 +264,10 @@ export async function mirrorDirectory(sourceDir, targetDir, { label, sourceLabel
           `maintain it yourself in ${label ?? targetDir}/ to control the compression`,
       );
 
-      if (bytes.byteLength > MAX_BYTES) {
+      if (bytes.byteLength > budget) {
         log.warn(
           "images",
-          "generated counterpart is still over the 80 kB budget",
+          `generated counterpart is still over the ${humanBytes(budget)} budget`,
           `${targetPath} at ${kb} kB — this image resists compression; ` +
             "supply a smaller counterpart by hand",
         );
@@ -298,7 +300,8 @@ function releaseMemory() {
  * Run the mirror across every place a _min counterpart is expected:
  * the site-wide image/ tree, and each post folder's own assets.
  */
-export async function generateMissingThumbnails(root = process.cwd()) {
+export async function generateMissingThumbnails(root = process.cwd(), { maxBytes } = {}) {
+  const budget = Number.isFinite(maxBytes) && maxBytes > 0 ? maxBytes : MAX_BYTES;
   const reports = [];
 
   reports.push({
@@ -306,6 +309,7 @@ export async function generateMissingThumbnails(root = process.cwd()) {
     ...(await mirrorDirectory(path.join(root, "image"), path.join(root, "image_min"), {
       label: "image_min",
       sourceLabel: "image",
+      maxBytes: budget,
     })),
   });
 
@@ -318,7 +322,7 @@ export async function generateMissingThumbnails(root = process.cwd()) {
     if (!fs.existsSync(dir)) continue;
     reports.push({
       scope: source,
-      ...(await mirrorDirectory(dir, dir, { label: source })),
+      ...(await mirrorDirectory(dir, dir, { label: source, maxBytes: budget })),
     });
   }
 
@@ -335,7 +339,7 @@ export async function generateMissingThumbnails(root = process.cwd()) {
       // Post assets keep their counterpart beside them rather than in a mirror.
       reports.push({
         scope: `input_custom_post/${name}`,
-        ...(await mirrorDirectory(folder, folder, { label: name })),
+        ...(await mirrorDirectory(folder, folder, { label: name, maxBytes: budget })),
       });
     }
   }
